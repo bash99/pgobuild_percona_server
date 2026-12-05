@@ -92,6 +92,16 @@ docker exec -it ps841010 mysql -uroot -proot \
 
 - [docker/percona-server-8.4-pgoed/verification.md](docker/percona-server-8.4-pgoed/verification.md)
 
+### 老版本镜像
+
+Docker Hub：
+
+- <https://hub.docker.com/r/bash99/percona-server-5.6-pgoed>（tag `5.6.51-93.0`、`5.6`；`SELECT VERSION()` → `5.6.51-93.0-pgo`）
+- <https://hub.docker.com/r/bash99/percona-server-5.7-pgoed>（tag `5.7.44-57`、`5.7`；`SELECT VERSION()` → `5.7.44-57-pgo`）
+- <https://hub.docker.com/r/bash99/percona-server-8.0-pgoed>（tag `8.0.46-37`、`8.0`；`SELECT VERSION()` → `8.0.46-37`，含 RocksDB 插件）
+
+用法同上面 8.4 镜像（`MYSQL_ROOT_PASSWORD` 等）。验证记录：[5.6](docker/percona-server-5.6-pgoed/verification.md) · [5.7](docker/percona-server-5.7-pgoed/verification.md) · [8.0](docker/percona-server-8.0-pgoed/verification.md)
+
 ## Docker 性能快速对比
 
 如果你想快速验证“和官方镜像相比到底快多少”，可以直接运行仓库里的 head-to-head sysbench 脚本：

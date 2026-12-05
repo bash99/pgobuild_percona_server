@@ -92,6 +92,16 @@ Detailed image verification:
 
 - [docker/percona-server-8.4-pgoed/verification.md](docker/percona-server-8.4-pgoed/verification.md)
 
+### Legacy version images
+
+Docker Hub:
+
+- <https://hub.docker.com/r/bash99/percona-server-5.6-pgoed> (tags `5.6.51-93.0`, `5.6`; `SELECT VERSION()` → `5.6.51-93.0-pgo`)
+- <https://hub.docker.com/r/bash99/percona-server-5.7-pgoed> (tags `5.7.44-57`, `5.7`; `SELECT VERSION()` → `5.7.44-57-pgo`)
+- <https://hub.docker.com/r/bash99/percona-server-8.0-pgoed> (tags `8.0.46-37`, `8.0`; `SELECT VERSION()` → `8.0.46-37`, RocksDB plugin included)
+
+Same usage as the 8.4 image above (`MYSQL_ROOT_PASSWORD` etc.). Verification records: [5.6](docker/percona-server-5.6-pgoed/verification.md) · [5.7](docker/percona-server-5.7-pgoed/verification.md) · [8.0](docker/percona-server-8.0-pgoed/verification.md)
+
 ## Quick Docker Performance Check
 
 To compare the published PGOed image with the upstream Percona image on the same host:
