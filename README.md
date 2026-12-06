@@ -44,6 +44,34 @@ Mixed workload improvement also appears repeatedly:
 - historical project results included about `+22.97%` on an `8.0` `read_write` validation
 - current Docker head-to-head testing against the upstream image showed `read_write +6.56% ~ +18.58%`
 
+## Official Percona PGO Builds Since 8.4.10 and Profile-Data Differences
+
+Since Percona Server for MySQL `8.4.10-10`, official Percona packages are also compiled with PGO (Percona ships a mixture of PGO and non-PGO builds depending on platform). Keep this in mind when interpreting comparisons:
+
+- against official images `<= 8.4.8-8` you are measuring **PGO vs non-PGO** binaries
+- against official images `>= 8.4.10-10` you are measuring **two different PGO profiles**, not PGO vs non-PGO
+
+The training data differs:
+
+| | Percona official PGO | This project |
+| --- | --- | --- |
+| Training workload | MTR (`mysql-test-run`) test suite combined with a moderate-thread sysbench run | non-I/O-bound OLTP read workload (sysbench `point_select` / `read_only`, kept CPU-bound) |
+| Goal | broad coverage across regression tests plus representative OLTP traffic | maximize CPU-bound OLTP read paths without overfitting to a narrow synthetic case |
+| jemalloc | image ships `libjemalloc.so.2` but does not preload it | preloaded via the image entrypoint |
+
+The allocator row matters for Docker head-to-head runs: by default the
+comparison also includes the jemalloc-vs-glibc difference. The benchmark
+harness now supports `OFFICIAL_JEMALLOC=1` to preload the bundled jemalloc
+inside the official container — see
+[bench README](docker/percona-server-8.4-pgoed/bench/README.md#allocator-fairness-jemalloc-for-the-official-image).
+
+References:
+
+- [Percona Server 8.4.10-10 release notes](https://docs.percona.com/percona-server/8.4/release-notes/8.4.10-10.html) — "a mixture of PGO and non-PGO builds"
+- [Percona forum: PGO builds available?](https://forums.percona.com/t/pgo-builds-available/41158) — "Starting from 8.4.10 packages are by default compiled with PGO enabled"
+- [Percona blog: PGO or not PGO, step 3](https://www.percona.com/blog/pgo-or-not-pgo-this-is-the-dilemma-step-3) — MTR + moderate-thread sysbench training
+- [Percona-QA/perf-tests](https://github.com/Percona-QA/perf-tests) — PGO training tooling
+
 ## Quick Test By Yourself
 
 If you only want to verify the result quickly, Docker is usually the fastest path.

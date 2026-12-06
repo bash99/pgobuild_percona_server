@@ -26,6 +26,14 @@ SB_HOST="${SB_HOST:-127.0.0.1}"
 SB_PORT="${SB_PORT:-3306}"
 SB_MYSQL_SSL="${SB_MYSQL_SSL:-required}"
 
+# Allocator fairness: the official percona/percona-server image ships
+# libjemalloc.so.2 but does not preload it, while the PGOed image preloads
+# jemalloc in its entrypoint. Set OFFICIAL_JEMALLOC=1 to preload the same
+# library inside the official container so the head-to-head compares
+# binaries (PGO profiles) rather than allocators.
+OFFICIAL_JEMALLOC="${OFFICIAL_JEMALLOC:-0}"
+JEMALLOC_LIB_PATH="${JEMALLOC_LIB_PATH:-/usr/lib64/libjemalloc.so.2}"
+
 RUN_ID="${RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
 RUN_ROOT="${RUN_ROOT:-${script_dir}/runs}"
 RUN_DIR="${RUN_ROOT}/${RUN_ID}"
@@ -185,6 +193,8 @@ SB_PERCENTILE=${SB_PERCENTILE}
 SB_HOST=${SB_HOST}
 SB_PORT=${SB_PORT}
 SB_MYSQL_SSL=${SB_MYSQL_SSL}
+OFFICIAL_JEMALLOC=${OFFICIAL_JEMALLOC}
+JEMALLOC_LIB_PATH=${JEMALLOC_LIB_PATH}
 EOF
 }
 
@@ -244,6 +254,16 @@ run_image_suite() {
 
   docker image inspect "$image" >"${out_dir}/image-inspect.json" 2>&1 || true
 
+  local -a official_extra_args=()
+  if [[ "${label}" == "official" && "${OFFICIAL_JEMALLOC}" == "1" ]]; then
+    if ! docker run --rm --entrypoint sh "${image}" -c "test -f '${JEMALLOC_LIB_PATH}'" >/dev/null 2>&1; then
+      echo "OFFICIAL_JEMALLOC=1 but '${JEMALLOC_LIB_PATH}' not found inside ${image}" >&2
+      exit 1
+    fi
+    log "official image: enabling jemalloc via LD_PRELOAD=${JEMALLOC_LIB_PATH}"
+    official_extra_args+=(-e "LD_PRELOAD=${JEMALLOC_LIB_PATH}")
+  fi
+
   docker run -d --name "$container" --network host \
     -e MYSQL_ROOT_PASSWORD="${MYSQL_ROOT_PASSWORD}" \
     -e MYSQL_DATABASE="${SB_DB}" \
@@ -251,6 +271,7 @@ run_image_suite() {
     -e MYSQL_PASSWORD="${SB_PASSWORD}" \
     -v "${volume}:/var/lib/mysql" \
     -v "${bench_cnf_host_path}:${bench_cnf_container_path}:ro" \
+    "${official_extra_args[@]}" \
     "${image}" >/dev/null
 
   wait_mysql "$container"
